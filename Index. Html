@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Base Defense: Izra Ops</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #2b3020; font-family: 'Courier New', monospace; touch-action: none; }
+        canvas { display: block; background: #3e4431; } /* Military Green Ground */
+        #ui {
+            position: absolute; top: 10px; left: 10px; color: #fff;
+            background: rgba(0,0,0,0.5); padding: 10px; border-radius: 5px; pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="ui">Ammo: <span id="score">0</span> | Status: ACTIVE</div>
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let score = 0;
+        let player = { x: canvas.width/2, y: canvas.height - 100, size: 25, color: '#4b5320' };
+        let bullets = [];
+        let targets = [];
+
+        // Touch Control: Tap to Shoot & Move
+        window.addEventListener('touchstart', (e) => {
+            const touch = e.touches[0];
+            const tx = touch.clientX;
+            const ty = touch.clientY;
+
+            // Move player toward touch horizontally
+            player.x = tx;
+
+            // Fire Bullet
+            bullets.push({ x: player.x, y: player.y, speed: 10 });
+        });
+
+        function spawnTarget() {
+            targets.push({
+                x: Math.random() * (canvas.width - 40) + 20,
+                y: -50,
+                size: 30,
+                speed: 3 + (score / 100)
+            });
+        }
+        setInterval(spawnTarget, 1000);
+
+        function update() {
+            // Update Bullets
+            bullets.forEach((b, i) => {
+                b.y -= b.speed;
+                if (b.y < 0) bullets.splice(i, 1);
+            });
+
+            // Update Targets
+            targets.forEach((t, ti) => {
+                t.y += t.speed;
+
+                // Check for Hit
+                bullets.forEach((b, bi) => {
+                    const dist = Math.hypot(t.x - b.x, t.y - b.y);
+                    if (dist < t.size) {
+                        targets.splice(ti, 1);
+                        bullets.splice(bi, 1);
+                        score += 10;
+                        scoreEl.innerText = score;
+                    }
+                });
+
+                // Game Over if target reaches bottom
+                if (t.y > canvas.height) {
+                    alert("Base Compromised! Score: " + score);
+                    score = 0;
+                    targets = [];
+                    location.reload();
+                }
+            });
+        }
+
+        function draw() {
+            // Draw Base Background (Dirt/Grass)
+            ctx.fillStyle = '#3e4431';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Decorative "Crates" (Military Vibe)
+            ctx.fillStyle = '#5d4037';
+            ctx.fillRect(20, 50, 40, 40);
+            ctx.fillRect(canvas.width - 60, 200, 40, 40);
+
+            // Draw Player (Soldier Circle)
+            ctx.fillStyle = player.color;
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, player.size, 0, Math.PI * 2);
+            ctx.fill();
+            // Barrel
+            ctx.fillStyle = '#333';
+            ctx.fillRect(player.x - 5, player.y - 40, 10, 20);
+
+            // Draw Bullets (Tracer rounds)
+            ctx.fillStyle = '#ffff00';
+            bullets.forEach(b => ctx.fillRect(b.x - 2, b.y, 4, 15));
+
+            // Draw Targets (Enemy Drones/Soldiers)
+            ctx.fillStyle = '#8b0000';
+            targets.forEach(t => {
+                ctx.beginPath();
+                ctx.arc(t.x, t.y, t.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            update();
+            requestAnimationFrame(draw);
+        }
+
+        draw();
+    </script>
+</body>
+</html>
